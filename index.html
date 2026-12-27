@@ -6007,9 +6007,12 @@ html,body{position:static;height:auto;overflow:visible;overflow-x:clip;overscrol
 @keyframes apol-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 [hidden]{display:none!important}
 /* كل فقرة لوحدها: شاشة مريحة، وتظهر لما توصلها */
-.apol-beat{min-height:78vh;display:flex;align-items:center;justify-content:center;padding:8vh 0}
-.apol-beat .file-p{margin:0;font-size:19px;line-height:2.15;opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}
+.apol-beat{display:none;padding:0}
+.apol-beat.is-on{display:block}
+.apol-beat .file-p{margin:0;font-size:19px;line-height:2.15;opacity:0;transform:translateY(10px);transition:opacity .55s ease,transform .55s ease}
 .apol-beat.is-in .file-p{opacity:1;transform:none}
+.apol-next{display:block;margin:30px auto 0;padding:11px 26px;border-radius:999px;border:1px solid rgba(255,255,255,.26);background:rgba(255,255,255,.07);color:#f8efe6;font-family:inherit;font-size:15px;letter-spacing:.2px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s ease,background .2s ease}
+.apol-next:active{transform:scale(.97);background:rgba(255,255,255,.13)}
 @media (prefers-reduced-motion:reduce){.apol-beat .file-p{transition:none;opacity:1;transform:none}}
 
 </style>
@@ -6074,6 +6077,7 @@ html,body{position:static;height:auto;overflow:visible;overflow-x:clip;overscrol
     var target=document.getElementById('letter-text');
     if(!target) return;
     target.textContent='';
+    var beats=[];
     for(var i=0;i<paragraphs.length;i++){
       var beat=document.createElement('section');
       beat.className='apol-beat';
@@ -6082,18 +6086,25 @@ html,body{position:static;height:auto;overflow:visible;overflow-x:clip;overscrol
       p.textContent=paragraphs[i];
       beat.appendChild(p);
       target.appendChild(beat);
+      beats.push(beat);
     }
+    var next=document.createElement('button');
+    next.type='button';
+    next.className='apol-next';
+    next.textContent='التالي';
+    target.parentNode.appendChild(next);
+    var idx=-1;
+    function show(i){
+      idx=i;
+      for(var k=0;k<beats.length;k++){ beats[k].classList.remove('is-on','is-in'); }
+      beats[i].classList.add('is-on');
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ beats[i].classList.add('is-in'); }); });
+      if(i>=beats.length-1){ next.setAttribute('hidden',''); } else { next.removeAttribute('hidden'); }
+    }
+    next.addEventListener('click', function(){ if(idx<beats.length-1) show(idx+1); });
+    show(0);
     slotSealed.setAttribute('hidden','');
     slotLetter.removeAttribute('hidden');
-    var beats=target.querySelectorAll('.apol-beat');
-    if('IntersectionObserver' in window){
-      var io=new IntersectionObserver(function(entries){
-        entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('is-in'); } });
-      },{rootMargin:'-12% 0px -12% 0px', threshold:0.15});
-      for(var b=0;b<beats.length;b++) io.observe(beats[b]);
-    } else {
-      for(var c=0;c<beats.length;c++) beats[c].classList.add('is-in');
-    }
   }
 
   var audioEl = null, songBtn = null;

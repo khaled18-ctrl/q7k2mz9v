@@ -6096,24 +6096,19 @@ html,body{position:static;height:auto;overflow:visible;overflow-x:clip;overscrol
     }
   }
 
-  function songUrl(){
-    return 'https://www.youtube-nocookie.com/embed/' + SONG_ID +
-      '?rel=0&modestbranding=1&playsinline=1&color=white&enablejsapi=1&start=' + START + '&end=' + END;
+  var audioEl = null, songBtn = null;
+  function ensureAudio(){
+    if(audioEl) return audioEl;
+    audioEl = document.createElement('audio');
+    audioEl.src = 'song.mp3';
+    audioEl.preload = 'auto';
+    audioEl.setAttribute('playsinline','');
+    audioEl.addEventListener('ended', function(){
+      if(songBtn) songBtn.setAttribute('aria-expanded','false');
+    });
+    document.body.appendChild(audioEl);
+    return audioEl;
   }
-  function stopAtEnd(){
-    if(stopped || !player || !player.contentWindow) return;
-    stopped = true;
-    player.contentWindow.postMessage(JSON.stringify({event:'command',func:'pauseVideo',args:[]}), '*');
-  }
-  window.addEventListener('message', function (e) {
-    if (!player || e.source !== player.contentWindow) return;
-    var d = e.data;
-    try { d = typeof d === 'string' ? JSON.parse(d) : d; } catch (err) { return; }
-    if (!d) return;
-    if (d.event === 'onReady') { stopped = false; }
-    var info = d.info;
-    if (info && typeof info.currentTime === 'number' && info.currentTime >= END - 0.15) stopAtEnd();
-  });
   function bindSong(){
     var buttons=document.querySelectorAll('.apol-song-btn');
     for(var i=0;i<buttons.length;i++){
@@ -6121,17 +6116,17 @@ html,body{position:static;height:auto;overflow:visible;overflow-x:clip;overscrol
         if(b.getAttribute('data-bound')) return;
         b.setAttribute('data-bound','1');
         b.addEventListener('click', function(){
-          var wrap=b.closest('.apol-song');
-          var card=wrap.querySelector('.apol-song-card');
-          if(card){ card.parentNode.removeChild(card); player=null; b.setAttribute('aria-expanded','false'); return; }
-          var d=document.createElement('div'); d.className='apol-song-card';
-          var f=document.createElement('iframe'); f.className='apol-song-frame';
-          f.src=songUrl(); f.title='كله كله كوم';
-          f.setAttribute('allow','accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
-          f.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
-          f.setAttribute('allowfullscreen','');
-          d.appendChild(f); wrap.appendChild(d); player=f; stopped=false;
-          b.setAttribute('aria-expanded','true');
+          songBtn=b;
+          var a=ensureAudio();
+          if(a.paused){
+            try{ a.currentTime=0; }catch(e){}
+            var pr=a.play();
+            if(pr&&pr.catch) pr.catch(function(){});
+            b.setAttribute('aria-expanded','true');
+          } else {
+            a.pause(); try{ a.currentTime=0; }catch(e){}
+            b.setAttribute('aria-expanded','false');
+          }
         });
       })(buttons[i]);
     }
